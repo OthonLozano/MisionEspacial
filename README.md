@@ -13,7 +13,7 @@ Lenguaje de programación con temática de misión espacial, desarrollado para l
 
 | Fase | Unidad | Estado |
 |---|---|---|
-| Diseño: tabla de tokens y tabla de errores | 4 | En revisión (v2) |
+| Diseño: tablas de tokens, errores y símbolos | 4 | En revisión (v2) |
 | Analizador léxico (JavaCC) | 4 | Funcional |
 | Analizador sintáctico (gramática y parser) | 5 | Pendiente |
 
@@ -40,7 +40,8 @@ MisionEspacial/
 │   └── errores.mse           Un caso de cada error léxico (E01 a E08)
 ├── docs/
 │   ├── TablaTokens_v2.md     Tokens, lexemas, patrones y equivalencias
-│   └── TablaErrores.md       Catálogo de errores y estrategia de recuperación
+│   ├── TablaErrores.md       Catálogo de errores y estrategia de recuperación
+│   └── TablaSimbolos.md      Estructura y ejemplo de la tabla de símbolos
 ├── build.sh / build.bat      Genera y compila
 └── run.sh / run.bat          Ejecuta el analizador
 ```

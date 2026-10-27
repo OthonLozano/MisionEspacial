@@ -112,6 +112,9 @@ public class AnalizadorLexico {
             flujo.setTabSize(4);
             MisionEspacialTokenManager lexer = new MisionEspacialTokenManager(flujo);
 
+            String tipoPendiente = null;        // tipo leído en cargarX, espera un identificador
+            String recienDeclarado = null;      // identificador recién declarado (para detectar arreglos)
+
             while (true) {
                 Token t;
                 try {
@@ -133,12 +136,34 @@ public class AnalizadorLexico {
                 }
 
                 Integer indice = null;
+                if (recienDeclarado != null && t.kind == MisionEspacialConstants.CORCHETE_ABRE) {
+                    tablaSimbolos.marcarComoArreglo(recienDeclarado);
+                }
+                recienDeclarado = null;
+
                 if (t.kind == MisionEspacialConstants.IDENTIFICADOR) {
                     indice = tablaSimbolos.registrar(t.image, t.beginLine, t.beginColumn);
+                    if (tipoPendiente != null) {
+                        tablaSimbolos.declarar(t.image, tipoPendiente, t.beginLine);
+                        recienDeclarado = t.image;
+                    }
                 }
+                tipoPendiente = tipoDeclarado(t.kind);
                 tokens.add(new TokenValido(nombreToken(t.kind), categoria(t.kind), t.image,
                                            t.beginLine, t.beginColumn, indice));
             }
+        }
+    }
+
+    /** Tipo de dato asociado a una palabra de declaración, o null si no lo es. */
+    private static String tipoDeclarado(int tipo) {
+        switch (tipo) {
+            case MisionEspacialConstants.CARGAR_CHAR:    return "Char";
+            case MisionEspacialConstants.CARGAR_INT:     return "Int";
+            case MisionEspacialConstants.CARGAR_DECIMAL: return "Decimal";
+            case MisionEspacialConstants.CARGAR_STRING:  return "String";
+            case MisionEspacialConstants.CARGAR_BOOLEAN: return "Boolean";
+            default:                                     return null;
         }
     }
 
@@ -244,15 +269,14 @@ public class AnalizadorLexico {
         System.out.println();
         System.out.println(" TABLA DE SÍMBOLOS (identificadores)");
         linea('-');
-        System.out.printf(" %-7s %-22s %-18s %-12s %s%n",
-                "Índice", "Identificador", "1a. aparición", "Apariciones", "Líneas");
+        System.out.printf(" %-7s %-20s %-13s %-10s %-12s %-12s %s%n",
+                "Índice", "Identificador", "Tipo", "Categoría", "Lín. decl.", "Apariciones", "Líneas");
         linea('-');
         for (TablaSimbolos.Simbolo s : tablaSimbolos.getSimbolos()) {
             String lineas = s.getLineas().stream().distinct().map(String::valueOf).collect(Collectors.joining(", "));
-            System.out.printf(" %-7d %-22s %-18s %-12d %s%n",
-                    s.getIndice(), recortar(s.getNombre()),
-                    "lín. " + s.getLineaInicial() + ", col. " + s.getColumnaInicial(),
-                    s.getApariciones(), lineas);
+            System.out.printf(" %-7d %-20s %-13s %-10s %-12s %-12d %s%n",
+                    s.getIndice(), recortar(s.getNombre()), s.getTipo(), s.getCategoria(),
+                    s.getLineaDeclaracion(), s.getApariciones(), lineas);
         }
         if (tablaSimbolos.tamanio() == 0) System.out.println(" (sin identificadores)");
 
@@ -281,6 +305,7 @@ public class AnalizadorLexico {
         linea('-');
         System.out.printf(" %-32s %d%n", "Tokens válidos:", tokens.size());
         System.out.printf(" %-32s %d%n", "Identificadores distintos:", tablaSimbolos.tamanio());
+        System.out.printf(" %-32s %d%n", "Identificadores sin declarar:", tablaSimbolos.noDeclarados());
         System.out.printf(" %-32s %d%n", "Errores léxicos:", errores.size());
         linea('-');
         if (errores.isEmpty()) {
