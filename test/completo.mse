@@ -1,0 +1,55 @@
+/*
+ * completo.mse - Programa que utiliza todos los componentes léxicos
+ * del lenguaje Misión Espacial.
+ */
+despegue
+    // Declaraciones
+    cargarString piloto <- "Ana";
+    cargarChar clase <- 'A';
+    cargarInt combustible <- 100;
+    cargarDecimal velocidad <- 27.5;
+    cargarBoolean motor <- encendido;
+    cargarBoolean escudo <- apagado;
+    cargarInt lecturas[3] <- [10, 20, 30];
+
+    // Condicional con operadores de comparación y booleanos
+    radar (combustible >= 50 acoplar motor = encendido) {
+        transmitir("Listo para orbitar, piloto ", piloto);
+    } desvio {
+        transmitir("Combustible insuficiente");
+    }
+
+    radar (invertir escudo respaldo combustible <> 0) {
+        transmitir("Escudo desactivado o combustible disponible");
+    }
+
+    // Ciclo while
+    orbitar (combustible > 0) {
+        combustible <- combustible - 10;
+        radar (combustible <= 30) {
+            abortar;
+        }
+    }
+
+    // Ciclo for con arreglo
+    vueltas (cargarInt i <- 0; i < 3; i <- i + 1) {
+        transmitir("Lectura ", i, ": ", lecturas[i] * 2 / 1);
+    }
+
+    // Selección múltiple
+    frecuencia (clase) {
+        canal 'A':
+            transmitir("Misión clase A");
+            abortar;
+        canal 'B':
+            transmitir("Misión clase B");
+            abortar;
+        estatica:
+            transmitir("Clase desconocida");
+    }
+
+    // Comparación con negativo: se requiere espacio entre < y -
+    radar (combustible < -1) {
+        transmitir("Lectura inválida");
+    }
+aterrizaje

@@ -1,0 +1,8 @@
+// basico.mse - Programa mínimo del lenguaje Misión Espacial
+despegue
+    cargarString piloto <- "Ana";
+    cargarInt combustible <- 100;
+
+    transmitir("Bienvenida a bordo, ", piloto);
+    transmitir("Combustible inicial: ", combustible);
+aterrizaje

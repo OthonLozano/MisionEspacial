@@ -1,0 +1,180 @@
+/* ============================================================================
+ * Lenguaje Mision Espacial - Especificacion lexica (JavaCC)
+ * EE: Lenguajes Formales y Compiladores
+ * Docente: Dra. Primavera Arguelles Lucho
+ *
+ * Equipo:
+ *   Raul Hernandez Huerta          S21020227
+ *   Luis Gerardo Leon Salamanca    S22002209
+ *   Brayan Emanuel Vazquez Pena    S22002205
+ *   Othon Lozano Vidal             S22019632
+ *
+ * Reglas de desambiguacion (Unidad 4, seccion 4.3):
+ *   1. Lexema mas largo: "<-" se reconoce como ASIGNACION, no como "<" y "-".
+ *   2. Ante empate de longitud gana la regla definida primero en este archivo.
+ *      Por eso las palabras reservadas van antes que IDENTIFICADOR y los
+ *      tokens de error van despues de los tokens validos.
+ * ========================================================================== */
+
+options {
+  STATIC = false;          // Permite varias instancias del analizador
+  IGNORE_CASE = false;     // El lenguaje distingue mayusculas y minusculas
+  UNICODE_INPUT = true;    // Necesario para reconocer acentos y enie como error
+  BUILD_PARSER = true;     // JavaCC 7 solo genera el TokenManager si esta activo.
+                           // En la Fase 1 la clase MisionEspacial queda vacia;
+                           // en la Unidad 5 aqui se agregan las reglas sintacticas.
+}
+
+PARSER_BEGIN(MisionEspacial)
+/** Analizador sintactico (se implementara en la Unidad 5). */
+public class MisionEspacial {
+}
+PARSER_END(MisionEspacial)
+
+/* ----------------------------------------------------------------------------
+ * 1. ELEMENTOS IGNORADOS (no generan token)
+ * -------------------------------------------------------------------------- */
+SKIP : {
+    " "
+  | "\t"
+  | "\n"
+  | "\r"
+  | "\f"
+}
+
+SKIP : {
+    < COMENTARIO_LINEA: "//" (~["\n","\r"])* >
+  | < COMENTARIO_BLOQUE: "/*" (~["*"])* "*" ("*" | ~["*","/"] (~["*"])* "*")* "/" >
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. PALABRAS RESERVADAS (mayor prioridad que IDENTIFICADOR)
+ * -------------------------------------------------------------------------- */
+
+/* Estructura */
+TOKEN : {
+    < DESPEGUE: "despegue" >
+  | < ATERRIZAJE: "aterrizaje" >
+}
+
+/* Declaracion */
+TOKEN : {
+    < CARGAR_CHAR: "cargarChar" >
+  | < CARGAR_INT: "cargarInt" >
+  | < CARGAR_DECIMAL: "cargarDecimal" >
+  | < CARGAR_STRING: "cargarString" >
+  | < CARGAR_BOOLEAN: "cargarBoolean" >
+}
+
+/* Control */
+TOKEN : {
+    < RADAR: "radar" >
+  | < DESVIO: "desvio" >
+  | < ORBITAR: "orbitar" >
+  | < VUELTAS: "vueltas" >
+  | < FRECUENCIA: "frecuencia" >
+  | < CANAL: "canal" >
+  | < ESTATICA: "estatica" >
+  | < ABORTAR: "abortar" >
+}
+
+/* Salida */
+TOKEN : {
+    < TRANSMITIR: "transmitir" >
+}
+
+/* Valores y operadores booleanos */
+TOKEN : {
+    < VALOR_BOOLEANO: "encendido" | "apagado" >
+  | < OP_ACOPLAR: "acoplar" >
+  | < OP_RESPALDO: "respaldo" >
+  | < OP_INVERTIR: "invertir" >
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. OPERADORES
+ * -------------------------------------------------------------------------- */
+
+/* Asignacion y comparacion (los de dos caracteres van primero) */
+TOKEN : {
+    < ASIGNACION: "<-" >
+  | < OP_MENOR_IGUAL: "<=" >
+  | < OP_MAYOR_IGUAL: ">=" >
+  | < OP_DIFERENTE: "<>" >
+  | < OP_MAYOR: ">" >
+  | < OP_MENOR: "<" >
+  | < OP_IGUAL: "=" >
+}
+
+/* Aritmeticos */
+TOKEN : {
+    < OP_SUMA: "+" >
+  | < OP_RESTA: "-" >
+  | < OP_MULT: "*" >
+  | < OP_DIV: "/" >
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. DELIMITADORES
+ * -------------------------------------------------------------------------- */
+TOKEN : {
+    < PUNTO_COMA: ";" >
+  | < DOS_PUNTOS: ":" >
+  | < COMA: "," >
+  | < PAR_ABRE: "(" >
+  | < PAR_CIERRA: ")" >
+  | < LLAVE_ABRE: "{" >
+  | < LLAVE_CIERRA: "}" >
+  | < CORCHETE_ABRE: "[" >
+  | < CORCHETE_CIERRA: "]" >
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. LITERALES E IDENTIFICADORES
+ * -------------------------------------------------------------------------- */
+TOKEN : {
+    < NUM_DECIMAL: (<DIGITO>)+ "." (<DIGITO>)+ >
+  | < NUM_ENTERO: (<DIGITO>)+ >
+  | < LITERAL_CHAR: "'" (~["'","\n","\r"]) "'" >
+  | < LITERAL_STRING: "\"" (~["\"","\n","\r"])* "\"" >
+  | < IDENTIFICADOR: <LETRA> (<LETRA> | <DIGITO> | "_")* >
+  | < #LETRA: ["a"-"z","A"-"Z"] >
+  | < #DIGITO: ["0"-"9"] >
+  | < #ACENTUADA: ["\u00e1","\u00e9","\u00ed","\u00f3","\u00fa",
+                   "\u00c1","\u00c9","\u00cd","\u00d3","\u00da",
+                   "\u00f1","\u00d1","\u00fc","\u00dc"] >
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. TOKENS DE ERROR LEXICO (ver docs/TablaErrores.md)
+ *    Se definen DESPUES de los validos para perder los empates de longitud.
+ * -------------------------------------------------------------------------- */
+TOKEN : {
+    /* E02: cadena sin comilla de cierre (llega al fin de linea) */
+    < ERR_CADENA_SIN_CERRAR: "\"" (~["\"","\n","\r"])* >
+
+    /* E03: caracter vacio, con mas de un simbolo o sin cerrar: '', 'AB', 'A */
+  | < ERR_CHAR_MAL_FORMADO: "'" (~["'","\n","\r"])* ("'")? >
+
+    /* E04: comentario de bloque sin cerrar (consume hasta el fin del archivo) */
+  | < ERR_COMENTARIO_SIN_CERRAR: "/*" (~["*"] | ("*")+ ~["*","/"])* ("*")* >
+
+    /* E05: identificador con acento o enie: desvío, añoLuz */
+  | < ERR_IDENT_ACENTUADO: (<LETRA> | <ACENTUADA>)
+                           (<LETRA> | <DIGITO> | <ACENTUADA> | "_")* >
+
+    /* E06: identificador que inicia con digito: 3motores */
+  | < ERR_IDENT_INICIA_DIGITO: (<DIGITO>)+ (<LETRA> | <ACENTUADA> | "_")
+                               (<LETRA> | <DIGITO> | <ACENTUADA> | "_")* >
+
+    /* E07: numero decimal incompleto: 3. */
+  | < ERR_DECIMAL_INCOMPLETO: (<DIGITO>)+ "." >
+
+    /* E08: identificador que inicia con guion bajo: _motor */
+  | < ERR_IDENT_GUION_BAJO: "_" (<LETRA> | <DIGITO> | <ACENTUADA> | "_")* >
+}
+
+/* E01: cualquier otro caracter no reconocido. SIEMPRE debe ser la ultima regla. */
+TOKEN : {
+    < ERR_CARACTER_INVALIDO: ~[] >
+}

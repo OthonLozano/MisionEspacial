@@ -1,0 +1,14 @@
+// errores.mse - Un ejemplo de cada error léxico del catálogo (E01 a E08)
+despegue
+    cargarInt bono <- 1000$;                    // E01: carácter no reconocido
+    cargarString saludo <- "Hola tripulación;   // E02: cadena sin cerrar
+    cargarChar letra <- 'AB';                   // E03: más de un carácter
+    cargarChar vacio <- '';                     // E03: carácter vacío
+    cargarChar inicial <- 'A;                   // E03: carácter sin cerrar
+    cargarInt desvío <- 5;                      // E05: identificador con acento
+    cargarInt 3motores <- 3;                    // E06: inicia con dígito
+    cargarDecimal pi <- 3.;                     // E07: decimal incompleto
+    cargarInt _motor <- 1;                      // E08: inicia con guion bajo
+    transmitir(bono # 2);                       // E01: carácter no reconocido
+aterrizaje
+/* E04: comentario de bloque sin cerrar
