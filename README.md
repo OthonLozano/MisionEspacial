@@ -37,6 +37,7 @@ MisionEspacial/
 ├── test/
 │   ├── basico.mse            Programa mínimo
 │   ├── completo.mse          Usa todos los componentes léxicos
+│   ├── mision_marte.mse      Programa de demostración del manual de usuario
 │   └── errores.mse           Un caso de cada error léxico (E01 a E09)
 ├── docs/
 │   ├── TablaTokens_v2.md     Tokens, lexemas, patrones y equivalencias

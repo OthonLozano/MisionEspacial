@@ -1,0 +1,43 @@
+/*
+ * Misión a Marte
+ * Programa de ejemplo que combina todas las instrucciones.
+ */
+despegue
+    cargarString piloto <- "Ana";
+    cargarChar clase <- 'A';
+    cargarDecimal velocidad <- 27.5;
+    cargarInt combustible <- 100;
+    cargarBoolean motor <- encendido;
+    cargarInt sensores[3] <- [12, 18, 25];
+
+    transmitir("Piloto a bordo: ", piloto);
+
+    radar (combustible >= 50 acoplar motor = encendido) {
+        transmitir("Despegue autorizado a ", velocidad, " km/s");
+    } desvio {
+        transmitir("Despegue cancelado");
+    }
+
+    // Revisión de sensores
+    vueltas (cargarInt i <- 0; i < 3; i <- i + 1) {
+        radar (sensores[i] > 20) {
+            transmitir("Sensor ", i, " en alerta");
+        }
+    }
+
+    // Consumo de combustible durante la órbita
+    orbitar (combustible > 0) {
+        combustible <- combustible - 30;
+        radar (combustible < 20) {
+            abortar;
+        }
+    }
+
+    frecuencia (clase) {
+        canal 'A':
+            transmitir("Aterrizando en la base principal");
+            abortar;
+        estatica:
+            transmitir("Aterrizando en la base auxiliar");
+    }
+aterrizaje
