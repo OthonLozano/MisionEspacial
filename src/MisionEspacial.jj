@@ -170,6 +170,11 @@ TOKEN : {
     /* E07: numero decimal incompleto: 3. */
   | < ERR_DECIMAL_INCOMPLETO: (<DIGITO>)+ "." >
 
+    /* E09: numero decimal con letras o guion bajo pegados: 3.5abc, 3.abc */
+  | < ERR_NUMERO_MAL_FORMADO: (<DIGITO>)+ "." (<DIGITO>)*
+                              (<LETRA> | <ACENTUADA> | "_")
+                              (<LETRA> | <DIGITO> | <ACENTUADA> | "_")* >
+
     /* E08: identificador que inicia con guion bajo: _motor */
   | < ERR_IDENT_GUION_BAJO: "_" (<LETRA> | <DIGITO> | <ACENTUADA> | "_")* >
 }

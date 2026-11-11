@@ -50,6 +50,8 @@ public class ErrorLexico {
                 return new String[] {"E07", "Número decimal incompleto (falta la parte decimal)"};
             case MisionEspacialConstants.ERR_IDENT_GUION_BAJO:
                 return new String[] {"E08", "Identificador que inicia con guion bajo"};
+            case MisionEspacialConstants.ERR_NUMERO_MAL_FORMADO:
+                return new String[] {"E09", "Número decimal con letras pegadas"};
             default:
                 return null;
         }

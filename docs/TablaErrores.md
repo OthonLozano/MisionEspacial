@@ -14,6 +14,7 @@ Un error léxico ocurre cuando el analizador encuentra una secuencia de caracter
 | E06 | Identificador que inicia con dígito | ERR_IDENT_INICIA_DIGITO | `3motores` | Identificador que inicia con dígito | Descarta la palabra completa. |
 | E07 | Número decimal incompleto | ERR_DECIMAL_INCOMPLETO | `3.` | Número decimal incompleto (falta la parte decimal) | Descarta el número con el punto. |
 | E08 | Identificador que inicia con guion bajo | ERR_IDENT_GUION_BAJO | `_motor` | Identificador que inicia con guion bajo | Descarta la palabra completa. |
+| E09 | Número decimal con letras pegadas | ERR_NUMERO_MAL_FORMADO | `3.5kg`, `3.abc` | Número decimal con letras pegadas | Descarta el número junto con las letras. |
 
 ## 2. Estrategia de recuperación
 
@@ -25,7 +26,7 @@ Se aplica una variante del **modo pánico** (Unidad 4, sección 4.4):
 | 2 | Descartar el lexema erróneo completo, en lugar de abortar el análisis. |
 | 3 | Reanudar el análisis normal en el siguiente carácter. Para cadenas y caracteres sin cerrar, el punto de sincronización es el fin de línea; para comentarios sin cerrar, el fin del archivo. |
 
-Para que los errores E02 a E08 se reconozcan como un solo lexema (y no como varios fragmentos), se definen como tokens de error en `MisionEspacial.jj`, colocados **después** de los tokens válidos. Así, ante un empate de longitud, siempre gana el token válido; el token de error solo se elige cuando es más largo. El token E01 (`~[]`, cualquier carácter) es siempre la última regla.
+Para que los errores E02 a E09 se reconozcan como un solo lexema (y no como varios fragmentos), se definen como tokens de error en `MisionEspacial.jj`, colocados **después** de los tokens válidos. Así, ante un empate de longitud, siempre gana el token válido; el token de error solo se elige cuando es más largo. El token E01 (`~[]`, cualquier carácter) es siempre la última regla.
 
 ## 3. Errores que NO son léxicos
 
@@ -37,6 +38,8 @@ Estos casos son lexemas válidos colocados en un orden incorrecto. El analizador
 | `radar combustible > 5 {` | RADAR, IDENTIFICADOR, OP_MAYOR, NUM_ENTERO, LLAVE_ABRE | Sintáctica: faltan los paréntesis |
 | `transmitir("Hola")` | TRANSMITIR, PAR_ABRE, LITERAL_STRING, PAR_CIERRA | Sintáctica: falta el punto y coma |
 | `Despegue` | IDENTIFICADOR | Sintáctica: el programa debe iniciar con `despegue` |
+| `x == y` | IDENTIFICADOR, OP_IGUAL, OP_IGUAL, IDENTIFICADOR | Sintáctica: dos operadores seguidos (la igualdad es `=`) |
+| `3.14.16` | NUM_DECIMAL, E01 (`.`), NUM_ENTERO | Léxica para el `.` suelto; el resto lo rechaza la sintáctica |
 | `cargarInt x <- "texto";` | CARGAR_INT, IDENTIFICADOR, ASIGNACION, LITERAL_STRING, PUNTO_COMA | Semántica: tipos incompatibles |
 
 ## 4. Formato del reporte de errores
@@ -46,7 +49,7 @@ El programa `AnalizadorLexico` imprime la tabla de errores con las siguientes co
 | Columna | Contenido |
 |---|---|
 | No. | Número consecutivo del error |
-| Código | Código del catálogo (E01–E08) |
+| Código | Código del catálogo (E01–E09) |
 | Línea | Línea donde inicia el lexema erróneo |
 | Col. | Columna donde inicia el lexema erróneo |
 | Lexema | Texto encontrado (recortado si es muy largo) |

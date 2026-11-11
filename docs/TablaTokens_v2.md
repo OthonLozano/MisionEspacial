@@ -75,7 +75,7 @@ Los elementos marcados con **(nuevo)** se agregaron en la versión 2. Las equiva
 |---|---|---|---|---|
 | 41 | IDENTIFICADOR | combustible, piloto, motor, i | `letra (letra \| digito \| _)*`, que no coincida con una palabra reservada; `letra = [a-zA-Z]`, `digito = [0-9]` | Nombre de variable |
 | 42 | NUM_ENTERO | 100, 3, 0 | `digito+` | Literal entero |
-| 43 | NUM_DECIMAL **(nuevo)** | 27.5, 3.14, 0.5 | `digito+ "." digito+` | Literal decimal |
+| 43 | NUM_DECIMAL **(nuevo)** | 27.5, 3.14, 0.5 | `digito+ "." digito+` (requiere parte entera: `.5` no es válido, se escribe `0.5`) | Literal decimal |
 | 44 | LITERAL_CHAR | 'A', 'B' | Comilla simple, exactamente un carácter distinto de comilla simple y salto de línea, comilla simple | Literal de carácter |
 | 45 | LITERAL_STRING | "Ana", "Listo para orbitar" | Comilla doble, cero o más caracteres distintos de comilla doble y salto de línea, comilla doble | Literal de cadena |
 
@@ -83,9 +83,9 @@ Los elementos marcados con **(nuevo)** se agregaron en la versión 2. Las equiva
 
 | Elemento | Patrón | Ejemplo |
 |---|---|---|
-| Espacio, tabulador, salto de línea, retorno de carro | `" "`, `\t`, `\n`, `\r` | — |
+| Espacio, tabulador, salto de línea, retorno de carro, salto de página | `" "`, `\t`, `\n`, `\r`, `\f` | — |
 | Comentario de línea | `"//"` seguido de cualquier carácter hasta el fin de línea | `// Declaraciones` |
-| Comentario de bloque | `"/*"` seguido de cualquier secuencia que no contenga `*/`, seguido de `"*/"` | `/* Módulo de navegación */` |
+| Comentario de bloque | `"/*"` seguido de cualquier secuencia que no contenga `*/`, seguido de `"*/"`. No se admiten comentarios anidados: el comentario termina en el primer `*/`. | `/* Módulo de navegación */` |
 
 ## 8. Reglas generales
 
