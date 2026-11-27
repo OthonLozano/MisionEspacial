@@ -1,0 +1,3 @@
+despegue
+    cargarInt x <- 2 + 3 * 4;
+aterrizaje

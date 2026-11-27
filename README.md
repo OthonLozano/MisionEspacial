@@ -48,7 +48,8 @@ MisionEspacial/
 │   ├── mision_marte.mse      Programa de demostración del manual de usuario
 │   ├── errores.mse           Un caso de cada error léxico (E01 a E09)
 │   ├── errores_sintacticos.mse  Errores sintácticos S01, S02, S03 y S05
-│   └── fin_inesperado.mse    Error sintáctico S04 (el archivo termina antes de tiempo)
+│   ├── fin_inesperado.mse    Error sintáctico S04 (el archivo termina antes de tiempo)
+│   └── demo/                 Programas cortos para la demostración en vivo (hola.mse y 1 a 6)
 ├── docs/
 │   ├── TablaTokens_v2.md     Tokens, lexemas, patrones y equivalencias
 │   ├── TablaErrores.md       Catálogo de errores y estrategia de recuperación

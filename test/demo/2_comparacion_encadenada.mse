@@ -1,0 +1,6 @@
+despegue
+    cargarInt a <- 1;
+    radar (a < 2 < 3) {
+        abortar;
+    }
+aterrizaje

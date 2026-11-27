@@ -1,0 +1,4 @@
+despegue
+    cargarInt combustible <- 100
+    transmitir(combustible);
+aterrizaje

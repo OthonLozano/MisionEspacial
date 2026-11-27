@@ -1,0 +1,4 @@
+despegue
+    orbitar (1 > 0) {
+        transmitir("sin fin");
+aterrizaje

@@ -1,0 +1,4 @@
+despegue
+    cargarInt añoLuz <- 9;
+    cargarDecimal masa <- 3.5kg;
+aterrizaje

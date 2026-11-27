@@ -1,0 +1,8 @@
+despegue
+    cargarInt combustible <- 100;
+    radar (combustible > 50) {
+        transmitir("Despegue autorizado");
+    } desvio {
+        transmitir("Recargando");
+    }
+aterrizaje
