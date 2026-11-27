@@ -13,13 +13,13 @@ import java.util.Set;
  *   A → B C   (exactamente dos no terminales)
  *   A → a     (exactamente un terminal)
  *
- * Pasos del algoritmo, en este orden:
- *   1. INICIO:   nuevo símbolo inicial S0 → Programa.
- *   2. TERM:     en partes derechas de 2 o más símbolos, cada terminal a se sustituye por T_a, con T_a → a.
- *   3. BIN:      A → X1 X2 ... Xn (n > 2) se parte en A → X1 A_1, A_1 → X2 A_2, ..., A_k → Xn-1 Xn.
- *   4. ELIM-ε:   se eliminan las producciones A → ε agregando las variantes sin los símbolos anulables.
- *   5. UNITARIAS: se eliminan las producciones A → B copiando a A las producciones no unitarias de B.
- *   6. LIMPIEZA: se quitan los no terminales que ya no se alcanzan desde S0.
+ * Pasos del algoritmo, en el orden visto en clase:
+ *   1. START:     nuevo símbolo inicial S0 → Programa.
+ *   2. ELIM-ε:    se eliminan las producciones A → ε agregando las variantes sin los símbolos anulables.
+ *   3. UNITARIAS: se eliminan las producciones A → B copiando a A las producciones no unitarias de B.
+ *   4. TERM:      en partes derechas de 2 o más símbolos, cada terminal a se sustituye por T_a, con T_a → a.
+ *   5. BIN:       A → X1 X2 ... Xn (n > 2) se parte en A → X1 A_1, A_1 → X2 A_2, ..., A_k → Xn-1 Xn.
+ *   6. LIMPIEZA:  se quitan los no terminales que ya no se alcanzan desde S0.
  *
  * La FNC genera el mismo lenguaje que la gramática LL(1). No se usa para el análisis LL(1);
  * es la forma que requieren algoritmos como CYK.
@@ -41,10 +41,10 @@ public final class FormaNormalChomsky {
         }
         registrar("Gramática LL(1) original");
         pasoInicio();
-        pasoTerminales();
-        pasoBinarizar();
         pasoEliminarEpsilon();
         pasoUnitarias();
+        pasoTerminales();
+        pasoBinarizar();
         pasoLimpieza();
     }
 
@@ -63,30 +63,33 @@ public final class FormaNormalChomsky {
 
     private void pasoTerminales() {
         Map<String, String> sustitutos = new LinkedHashMap<>();
-        for (Set<List<String>> partes : reglas.values()) {
-            for (List<String> der : partes) {
+        Map<String, Set<List<String>>> nuevas = new LinkedHashMap<>();
+        for (Map.Entry<String, Set<List<String>>> e : reglas.entrySet()) {
+            Set<List<String>> partes = new LinkedHashSet<>();
+            for (List<String> der : e.getValue()) {
                 if (der.size() < 2) {
+                    partes.add(der);
                     continue;
                 }
-                for (int i = 0; i < der.size(); i++) {
-                    String s = der.get(i);
-                    if (!esNoTerminal(s)) {
-                        String t = sustitutos.computeIfAbsent(s, k -> "T_" + Gramatica.nombreToken(k));
-                        der.set(i, t);
-                    }
+                List<String> nueva = new ArrayList<>();
+                for (String s : der) {
+                    nueva.add(esNoTerminal(s) ? s : sustitutos.computeIfAbsent(s, k -> "T_" + Gramatica.nombreToken(k)));
                 }
+                partes.add(nueva);
             }
+            nuevas.put(e.getKey(), partes);
         }
+        reglas = nuevas;
         for (Map.Entry<String, String> e : sustitutos.entrySet()) {
             agregar(e.getValue(), List.of(e.getKey()));
         }
-        reconstruirConjuntos();
-        registrar("2. Terminales sustituidos por T_x (" + sustitutos.size() + " nuevos)");
+        registrar("4. Terminales sustituidos por T_x (" + sustitutos.size() + " nuevos)");
     }
 
     private void pasoBinarizar() {
         Map<String, Set<List<String>>> nuevas = new LinkedHashMap<>();
         Map<String, Integer> contador = new LinkedHashMap<>();
+        Map<List<String>, String> colas = new LinkedHashMap<>();   // la misma cola X2...Xn reutiliza su no terminal
         for (Map.Entry<String, Set<List<String>>> e : reglas.entrySet()) {
             String a = e.getKey();
             nuevas.computeIfAbsent(a, k -> new LinkedHashSet<>());
@@ -97,18 +100,29 @@ public final class FormaNormalChomsky {
                 }
                 String izquierda = a;
                 for (int i = 0; i < der.size() - 2; i++) {
-                    int n = contador.merge(a, 1, Integer::sum);
-                    String nuevo = a + "_" + n;
-                    noTerminales.add(nuevo);
+                    List<String> cola = List.copyOf(der.subList(i + 1, der.size()));
+                    String nuevo = colas.get(cola);
+                    boolean existe = nuevo != null;
+                    if (!existe) {
+                        nuevo = a + "_" + contador.merge(a, 1, Integer::sum);
+                        colas.put(cola, nuevo);
+                        noTerminales.add(nuevo);
+                    }
                     nuevas.computeIfAbsent(izquierda, k -> new LinkedHashSet<>()).add(List.of(der.get(i), nuevo));
+                    if (existe) {
+                        izquierda = null;   // el resto de la cola ya está definido
+                        break;
+                    }
                     izquierda = nuevo;
                 }
-                nuevas.computeIfAbsent(izquierda, k -> new LinkedHashSet<>())
-                      .add(List.of(der.get(der.size() - 2), der.get(der.size() - 1)));
+                if (izquierda != null) {
+                    nuevas.computeIfAbsent(izquierda, k -> new LinkedHashSet<>())
+                          .add(List.of(der.get(der.size() - 2), der.get(der.size() - 1)));
+                }
             }
         }
         reglas = nuevas;
-        registrar("3. Partes derechas largas divididas en reglas binarias");
+        registrar("5. Partes derechas largas divididas en reglas binarias");
     }
 
     private void pasoEliminarEpsilon() {
@@ -140,7 +154,7 @@ public final class FormaNormalChomsky {
             nuevas.put(e.getKey(), variantes);
         }
         reglas = nuevas;
-        registrar("4. Producciones ε eliminadas (" + anulables.size() + " no terminales anulables)");
+        registrar("2. Producciones ε eliminadas (" + anulables.size() + " no terminales anulables)");
     }
 
     /** Genera todas las versiones de der omitiendo o conservando cada símbolo anulable. */
@@ -187,7 +201,7 @@ public final class FormaNormalChomsky {
             nuevas.put(a, resultado);
         }
         reglas = nuevas;
-        registrar("5. Producciones unitarias A → B eliminadas");
+        registrar("3. Producciones unitarias A → B eliminadas");
     }
 
     private void pasoLimpieza() {
@@ -216,15 +230,6 @@ public final class FormaNormalChomsky {
     private void agregar(String izquierda, List<String> derecha) {
         noTerminales.add(izquierda);
         reglas.computeIfAbsent(izquierda, k -> new LinkedHashSet<>()).add(new ArrayList<>(derecha));
-    }
-
-    /** Las listas se modificaron en su lugar en el paso TERM; se reconstruyen los conjuntos. */
-    private void reconstruirConjuntos() {
-        Map<String, Set<List<String>>> nuevas = new LinkedHashMap<>();
-        for (Map.Entry<String, Set<List<String>>> e : reglas.entrySet()) {
-            nuevas.put(e.getKey(), new LinkedHashSet<>(e.getValue()));
-        }
-        reglas = nuevas;
     }
 
     private boolean esNoTerminal(String s) {

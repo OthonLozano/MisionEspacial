@@ -272,14 +272,14 @@ Lo que la gramática **no** revisa, porque es análisis semántico (fuera de est
 
 **Por qué no es regular (tipo 3):** el lenguaje necesita estructuras balanceadas anidadas sin límite: `{ }` dentro de `{ }`, `( )` dentro de `( )`. Reconocerlas exige contar cuántas se abrieron, y un autómata finito no tiene memoria para contar sin límite (lema de bombeo para lenguajes regulares). Por eso el análisis léxico usa expresiones regulares (tipo 3) y el sintáctico necesita una GLC (tipo 2) y un autómata de pila. En el parser LL(1), esa pila es literalmente la pila del algoritmo.
 
-**Forma Normal de Chomsky (FNC):** toda producción queda como `A → B C` (dos no terminales) o `A → a` (un terminal). La genera la clase `FormaNormalChomsky` (`run.sh --fnc`) a partir de la gramática LL(1), que tampoco es ambigua, con los pasos del algoritmo:
-1. Símbolo inicial nuevo.
-2. Eliminar producciones ε.
-3. Eliminar producciones unitarias (`A → B`).
-4. Sustituir los terminales de las reglas largas por no terminales nuevos.
-5. Partir las reglas de más de dos símbolos en reglas binarias.
+**Forma Normal de Chomsky (FNC):** toda producción queda como `A → B C` (dos no terminales) o `A → a` (un terminal). La genera la clase `FormaNormalChomsky` (`run.sh --fnc`) a partir de la gramática LL(1), que tampoco es ambigua, con los pasos del algoritmo en el orden visto en clase:
+1. **START:** símbolo inicial nuevo `S0 → Programa`.
+2. **Eliminar producciones ε:** si `B → A c` y `A → ε`, se agrega `B → c`.
+3. **Eliminar producciones unitarias:** si `A → B` y `B → α`, se agrega `A → α`.
+4. **TERM:** en las reglas de dos o más símbolos, cada terminal `a` se sustituye por `T_a`, con `T_a → a`.
+5. **BIN:** `A → B C D` se parte en `A → B A_1` y `A_1 → C D`. Si dos reglas terminan igual, comparten el no terminal nuevo.
 
-En el programa los pasos se aplican en el orden INICIO, TERM, BIN, ELIM-ε, UNITARIAS (el orden recomendado, porque así eliminar ε no hace crecer tanto la gramática), más una limpieza final de no terminales inalcanzables. Resultado: **111 no terminales y 321 producciones**, y el programa verifica que todas cumplen la forma `A → B C` o `A → a`.
+Al final se eliminan los no terminales que ya no se alcanzan desde `S0`. Resultado: **124 no terminales y 263 producciones**, y el programa verifica que todas cumplen la forma `A → B C` o `A → a`.
 
 La FNC no se usa para analizar con LL(1). Es una forma teórica equivalente que sirve, por ejemplo, para el algoritmo CYK. Conviene decirlo así si la Dra. pregunta para qué sirve.
 
@@ -447,7 +447,7 @@ Resultados del programa (`./run.sh <archivo>`); el código de salida 0 significa
 | `test/errores_sintacticos.mse` | 7 errores, uno por línea: S01 (falta `;`, falta `(`), S02 (`*` sobrante, comparaciones encadenadas), S03 (`transmitir()` y `<- ;`) y S05. |
 | `test/fin_inesperado.mse` | S04: se esperaba `}`. |
 | `test/errores.mse` | 12 errores léxicos y 10 sintácticos: cada token eliminado por el léxico deja incompleta su instrucción. |
-| Forma Normal de Chomsky (`--fnc`) | 111 no terminales y 321 producciones; todas cumplen `A → B C` o `A → a`. |
+| Forma Normal de Chomsky (`--fnc`) | 124 no terminales y 263 producciones; todas cumplen `A → B C` o `A → a`. |
 
 ## 11. Implementación (Fase 2)
 
