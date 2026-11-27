@@ -1,0 +1,5 @@
+// fin_inesperado.mse - Error S04: el archivo termina antes de cerrar el programa
+despegue
+    cargarInt combustible <- 100;
+    orbitar (combustible > 0) {
+        combustible <- combustible - 10;

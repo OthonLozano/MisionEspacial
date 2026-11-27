@@ -30,7 +30,8 @@ public class AnalizadorLexico {
     private static final int ANCHO_LEXEMA = 28;
 
     /** Token válido reconocido, con su posición. */
-    private static class TokenValido {
+    static class TokenValido {
+        final int kind;
         final String tipo;
         final String categoria;
         final String lexema;
@@ -38,7 +39,9 @@ public class AnalizadorLexico {
         final int columna;
         final Integer indiceSimbolo;
 
-        TokenValido(String tipo, String categoria, String lexema, int linea, int columna, Integer indiceSimbolo) {
+        TokenValido(int kind, String tipo, String categoria, String lexema, int linea, int columna,
+                    Integer indiceSimbolo) {
+            this.kind = kind;
             this.tipo = tipo;
             this.categoria = categoria;
             this.lexema = lexema;
@@ -81,7 +84,7 @@ public class AnalizadorLexico {
     }
 
     /** Abre un cuadro de diálogo para elegir el archivo fuente. */
-    private static File seleccionarArchivo() {
+    static File seleccionarArchivo() {
         if (GraphicsEnvironment.isHeadless()) {
             return null;
         }
@@ -92,7 +95,7 @@ public class AnalizadorLexico {
     }
 
     /** Verifica existencia, permisos y extensión. Devuelve null si todo es correcto. */
-    private static String validarArchivo(File archivo) {
+    static String validarArchivo(File archivo) {
         if (!archivo.exists())                 return "el archivo no existe: " + archivo.getPath();
         if (!archivo.isFile())                 return "la ruta no corresponde a un archivo: " + archivo.getPath();
         if (!archivo.canRead())                return "no hay permisos de lectura: " + archivo.getPath();
@@ -149,7 +152,7 @@ public class AnalizadorLexico {
                     }
                 }
                 tipoPendiente = tipoDeclarado(t.kind);
-                tokens.add(new TokenValido(nombreToken(t.kind), categoria(t.kind), t.image,
+                tokens.add(new TokenValido(t.kind, nombreToken(t.kind), categoria(t.kind), t.image,
                                            t.beginLine, t.beginColumn, indice));
             }
         }
@@ -238,15 +241,31 @@ public class AnalizadorLexico {
     }
 
     // ------------------------------------------------------------------
+    // Resultados (los usa también el programa principal Compilador)
+    // ------------------------------------------------------------------
+    List<TokenValido> getTokens()           { return tokens; }
+    List<ErrorLexico> getErrores()          { return errores; }
+    TablaSimbolos getTablaSimbolos()        { return tablaSimbolos; }
+
+    // ------------------------------------------------------------------
     // Reporte
     // ------------------------------------------------------------------
-    private void imprimirReporte(File archivo) {
+    static void imprimirEncabezado(String titulo, File archivo) {
         String fecha = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         linea('=');
-        System.out.println(" ANALIZADOR LÉXICO - LENGUAJE MISIÓN ESPACIAL");
+        System.out.println(" " + titulo);
         System.out.println(" Archivo: " + archivo.getName() + "    Fecha: " + fecha);
         linea('=');
+    }
 
+    private void imprimirReporte(File archivo) {
+        imprimirEncabezado("ANALIZADOR LÉXICO - LENGUAJE MISIÓN ESPACIAL", archivo);
+        imprimirTablas();
+        imprimirResumen();
+    }
+
+    /** Tabla de tokens, tabla de símbolos y tabla de errores léxicos. */
+    void imprimirTablas() {
         // 1. Tabla de tokens
         System.out.println();
         System.out.println(" TABLA DE TOKENS");
@@ -298,7 +317,9 @@ public class AnalizadorLexico {
             }
         }
 
-        // 4. Resumen
+    }
+
+    private void imprimirResumen() {
         System.out.println();
         linea('=');
         System.out.println(" RESUMEN");
@@ -318,12 +339,12 @@ public class AnalizadorLexico {
     }
 
     /** Escapa saltos de línea y recorta lexemas largos para que la tabla no se deforme. */
-    private static String recortar(String texto) {
+    static String recortar(String texto) {
         String limpio = texto.replace("\r", "").replace("\n", "\\n").replace("\t", "\\t");
         return (limpio.length() > ANCHO_LEXEMA) ? limpio.substring(0, ANCHO_LEXEMA - 3) + "..." : limpio;
     }
 
-    private static void linea(char c) {
+    static void linea(char c) {
         System.out.println(String.valueOf(c).repeat(110));
     }
 }

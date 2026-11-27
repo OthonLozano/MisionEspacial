@@ -13,9 +13,10 @@ Lenguaje de programación con temática de misión espacial, desarrollado para l
 
 | Fase | Unidad | Estado |
 |---|---|---|
-| Diseño: tablas de tokens, errores y símbolos | 4 | En revisión (v2) |
+| Diseño: tablas de tokens, errores y símbolos | 4 | Entregado |
 | Analizador léxico (JavaCC) | 4 | Funcional |
-| Analizador sintáctico (gramática y parser) | 5 | Pendiente |
+| Gramática LL(1), matriz predictiva y Forma Normal de Chomsky | 5 | Funcional |
+| Analizador sintáctico LL(1), árbol de derivación y errores | 5 | Funcional |
 
 ## Requisitos
 
@@ -30,15 +31,24 @@ Lenguaje de programación con temática de misión espacial, desarrollado para l
 MisionEspacial/
 ├── lib/javacc.jar            Generador JavaCC
 ├── src/
-│   ├── MisionEspacial.jj     Especificación léxica (y sintáctica en la Unidad 5)
-│   ├── AnalizadorLexico.java Programa principal y reportes
-│   ├── ErrorLexico.java      Catálogo de errores léxicos
-│   └── TablaSimbolos.java    Tabla de símbolos de identificadores
+│   ├── MisionEspacial.jj          Especificación léxica (JavaCC)
+│   ├── AnalizadorLexico.java      Fase léxica: tokens, símbolos y errores léxicos
+│   ├── ErrorLexico.java           Catálogo de errores léxicos (E01 a E09)
+│   ├── TablaSimbolos.java         Tabla de símbolos de identificadores
+│   ├── Gramatica.java             Gramática LL(1), PRIMEROS y SIGUIENTES
+│   ├── MatrizPredictiva.java      Matriz predictiva M[A, a] y detección de conflictos
+│   ├── AnalizadorSintactico.java  Parser LL(1) con pila y recuperación en modo pánico
+│   ├── NodoArbol.java             Árbol de derivación (texto y Graphviz)
+│   ├── ErrorSintactico.java       Catálogo de errores sintácticos (S01 a S05)
+│   ├── FormaNormalChomsky.java    Conversión a Forma Normal de Chomsky
+│   └── Compilador.java            Programa principal (fase léxica + sintáctica)
 ├── test/
 │   ├── basico.mse            Programa mínimo
 │   ├── completo.mse          Usa todos los componentes léxicos
 │   ├── mision_marte.mse      Programa de demostración del manual de usuario
-│   └── errores.mse           Un caso de cada error léxico (E01 a E09)
+│   ├── errores.mse           Un caso de cada error léxico (E01 a E09)
+│   ├── errores_sintacticos.mse  Errores sintácticos S01, S02, S03 y S05
+│   └── fin_inesperado.mse    Error sintáctico S04 (el archivo termina antes de tiempo)
 ├── docs/
 │   ├── TablaTokens_v2.md     Tokens, lexemas, patrones y equivalencias
 │   ├── TablaErrores.md       Catálogo de errores y estrategia de recuperación
@@ -68,7 +78,17 @@ run.bat test\completo.mse
 
 Si se ejecuta `run` sin argumentos, se abre un cuadro de diálogo para seleccionar el archivo `.mse`. Para guardar el reporte en un archivo: `run.bat test\errores.mse > reporte.txt`.
 
-El programa muestra cuatro secciones: tabla de tokens, tabla de símbolos, tabla de errores léxicos y resumen.
+El reporte tiene dos fases. La fase léxica muestra la tabla de tokens, la tabla de símbolos y la tabla de errores léxicos. La fase sintáctica muestra el árbol de derivación y la tabla de errores sintácticos. Al final hay un resumen.
+
+| Opción | Muestra |
+|---|---|
+| `--derivacion` | La derivación por la izquierda paso a paso (junto con el archivo). |
+| `--dot arbol.dot` | Exporta el árbol de derivación para Graphviz (junto con el archivo). |
+| `--gramatica` | Gramática numerada, PRIMEROS, SIGUIENTES y verificación LL(1). |
+| `--matriz` | Matriz predictiva completa. |
+| `--fnc` | Gramática en Forma Normal de Chomsky. |
+
+Códigos de salida: 0 correcto, 1 problema con el archivo, 2 errores léxicos, 3 errores sintácticos. La gramática y su explicación están en `docs/Gramatica.md`.
 
 ## Flujo de trabajo del equipo
 
@@ -77,6 +97,6 @@ El programa muestra cuatro secciones: tabla de tokens, tabla de símbolos, tabla
 | Rama principal | `main` siempre debe compilar. No se hace commit directo a `main`. |
 | Ramas de trabajo | Una rama por tarea: `lexico/comentarios`, `docs/manual`, `pruebas/errores`, etc. |
 | Integración | Pull request revisado y aprobado por otro integrante. |
-| Antes de subir | Ejecutar `build` y los tres archivos de `test/` sin errores inesperados. |
+| Antes de subir | Ejecutar `build` y todos los archivos de `test/` sin errores inesperados. |
 | Mensajes de commit | En español e imperativo: `Agrega token OP_DIFERENTE`, `Corrige patrón de LITERAL_CHAR`. |
 | Tareas | Registradas como *Issues* con responsable asignado. |

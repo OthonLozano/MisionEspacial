@@ -21,12 +21,13 @@ options {
   IGNORE_CASE = false;     // El lenguaje distingue mayusculas y minusculas
   UNICODE_INPUT = true;    // Necesario para reconocer acentos y enie como error
   BUILD_PARSER = true;     // JavaCC 7 solo genera el TokenManager si esta activo.
-                           // En la Fase 1 la clase MisionEspacial queda vacia;
-                           // en la Unidad 5 aqui se agregan las reglas sintacticas.
+                           // La clase MisionEspacial queda vacia: el analizador
+                           // sintactico (Unidad 5) es LL(1) con matriz predictiva
+                           // y esta en AnalizadorSintactico.java.
 }
 
 PARSER_BEGIN(MisionEspacial)
-/** Analizador sintactico (se implementara en la Unidad 5). */
+/** Sin uso: el analizador sintactico LL(1) esta en AnalizadorSintactico.java. */
 public class MisionEspacial {
 }
 PARSER_END(MisionEspacial)

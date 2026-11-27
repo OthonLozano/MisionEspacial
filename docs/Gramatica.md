@@ -8,9 +8,9 @@ Documento de trabajo del análisis sintáctico. Contiene la gramática original,
 |---|---|
 | Tipo de analizador | **LL(1) predictivo con pila y matriz**, programado en Java. JavaCC se conserva solo como analizador léxico: el parser pide los tokens a `MisionEspacialTokenManager`. Se eligió así porque el parser que genera JavaCC es de descenso recursivo y no usa una matriz predictiva, que es uno de los componentes que se califican. |
 | Recorrido | Descendente (de la raíz a las hojas), lectura de **izquierda** a derecha, derivación por la **izquierda**, **1** token de anticipación: LL(1). |
-| Gramática de Chomsky | Se cubren los dos sentidos: la gramática se **clasifica** en la jerarquía de Chomsky (tipo 2, sección 6) y se **convierte a Forma Normal de Chomsky**. La conversión la hará el programa en la Fase 2. |
+| Gramática de Chomsky | Se cubren los dos sentidos: la gramática se **clasifica** en la jerarquía de Chomsky (tipo 2, sección 7) y se **convierte a Forma Normal de Chomsky** con la clase `FormaNormalChomsky`. |
 | Errores E02 a E09 | Se quedan como están en el analizador léxico (pendiente la respuesta de la Dra.). |
-| Manual de Usuario | No cambia. Por eso la gramática debe aceptar todos sus ejemplos (sección 9). |
+| Manual de Usuario | No cambia. Por eso la gramática debe aceptar todos sus ejemplos (sección 10). |
 
 ## 1. Notación y terminales
 
@@ -173,7 +173,7 @@ Además, cada alternativa de `Instruccion` recibió su propio no terminal (`Sali
 
 ## 6. Gramática LL(1) final
 
-38 no terminales, 45 terminales y 81 producciones. El número de cada producción es el que aparecerá en las celdas de la matriz predictiva.
+38 no terminales, 45 terminales y 81 producciones. La matriz predictiva tiene 38 filas y 46 columnas (los 45 terminales más `$`); el número de cada producción es el que aparece en sus celdas.
 
 ```
   1  Programa      → despegue Instrucciones aterrizaje
@@ -272,12 +272,14 @@ Lo que la gramática **no** revisa, porque es análisis semántico (fuera de est
 
 **Por qué no es regular (tipo 3):** el lenguaje necesita estructuras balanceadas anidadas sin límite: `{ }` dentro de `{ }`, `( )` dentro de `( )`. Reconocerlas exige contar cuántas se abrieron, y un autómata finito no tiene memoria para contar sin límite (lema de bombeo para lenguajes regulares). Por eso el análisis léxico usa expresiones regulares (tipo 3) y el sintáctico necesita una GLC (tipo 2) y un autómata de pila. En el parser LL(1), esa pila es literalmente la pila del algoritmo.
 
-**Forma Normal de Chomsky (FNC):** toda producción queda como `A → B C` (dos no terminales) o `A → a` (un terminal). El programa la generará en la Fase 2 a partir de la gramática no ambigua, con los pasos del algoritmo:
+**Forma Normal de Chomsky (FNC):** toda producción queda como `A → B C` (dos no terminales) o `A → a` (un terminal). La genera la clase `FormaNormalChomsky` (`run.sh --fnc`) a partir de la gramática LL(1), que tampoco es ambigua, con los pasos del algoritmo:
 1. Símbolo inicial nuevo.
 2. Eliminar producciones ε.
 3. Eliminar producciones unitarias (`A → B`).
 4. Sustituir los terminales de las reglas largas por no terminales nuevos.
 5. Partir las reglas de más de dos símbolos en reglas binarias.
+
+En el programa los pasos se aplican en el orden INICIO, TERM, BIN, ELIM-ε, UNITARIAS (el orden recomendado, porque así eliminar ε no hace crecer tanto la gramática), más una limpieza final de no terminales inalcanzables. Resultado: **111 no terminales y 321 producciones**, y el programa verifica que todas cumplen la forma `A → B C` o `A → a`.
 
 La FNC no se usa para analizar con LL(1). Es una forma teórica equivalente que sirve, por ejemplo, para el algoritmo CYK. Conviene decirlo así si la Dra. pregunta para qué sirve.
 
@@ -434,23 +436,61 @@ En el paso 4 se ve la factorización: después de `cargarInt id` el parser todav
 
 ## 10. Validación
 
-Se programó una prueba que calcula PRIMEROS, SIGUIENTES y la matriz con esta gramática y analiza programas reales con los tokens que entrega el analizador léxico del proyecto.
+Resultados del programa (`./run.sh <archivo>`); el código de salida 0 significa que el archivo es correcto.
 
 | Prueba | Resultado |
 |---|---|
-| Conflictos en la matriz predictiva | **0**: la gramática es LL(1). La matriz tiene 236 celdas con producción. |
+| Conflictos en la matriz predictiva (`--gramatica`, `--matriz`) | **0**: la gramática es LL(1). La matriz tiene 236 celdas con producción de 1748. |
 | Tokens del léxico sin usar en la gramática | Ninguno. |
 | 11 programas del Manual de Usuario (`01` a `11`) | **Aceptados** todos. |
-| `test/basico.mse`, `test/completo.mse`, `test/mision_marte.mse` | **Aceptados**. |
-| Falta `;` | Rechazado en el token siguiente (`transmitir`, línea 3). |
-| Falta `}` | Rechazado: se esperaba `}` y llegó `aterrizaje`. |
-| `radar x > 1` sin paréntesis | Rechazado: se esperaba `(`. |
-| Sin `aterrizaje` | Rechazado al llegar al fin de archivo. |
-| `x <- 3 + * 2;` | Rechazado en `*`. |
-| `a < b < c` | Rechazado en el segundo `<`. |
-| `cargarInt 3motores <- 1;` | E06 en el léxico; el parser lo rechaza porque falta el `id`. |
+| `test/basico.mse`, `test/completo.mse`, `test/mision_marte.mse` | **Aceptados** (100, 642 y 550 producciones aplicadas). |
+| `test/errores_sintacticos.mse` | 7 errores, uno por línea: S01 (falta `;`, falta `(`), S02 (`*` sobrante, comparaciones encadenadas), S03 (`transmitir()` y `<- ;`) y S05. |
+| `test/fin_inesperado.mse` | S04: se esperaba `}`. |
+| `test/errores.mse` | 12 errores léxicos y 10 sintácticos: cada token eliminado por el léxico deja incompleta su instrucción. |
+| Forma Normal de Chomsky (`--fnc`) | 111 no terminales y 321 producciones; todas cumplen `A → B C` o `A → a`. |
 
-### Para la Fase 2
+## 11. Implementación (Fase 2)
 
-- Los mensajes de error deben decir qué se esperaba en términos del usuario (por ejemplo, "falta `;` al final de la instrucción") y no en términos de no terminales internos como `TerminoP`.
-- `test/errores.mse` tiene errores léxicos a propósito, así que el parser lo rechaza en la primera instrucción incompleta. La recuperación en modo pánico debe permitir que siga y reporte los demás.
+| Clase | Qué hace |
+|---|---|
+| `Gramatica` | Las 81 producciones como datos (mismo texto que la sección 6). Calcula anulables, PRIMEROS y SIGUIENTES por punto fijo y relaciona cada terminal con su token de JavaCC. |
+| `MatrizPredictiva` | Construye M[A, a] con las reglas de la sección 8.2 y detecta conflictos. Si hubiera uno, el programa se detiene y avisa que la gramática no es LL(1). |
+| `AnalizadorSintactico` | Algoritmo LL(1) con pila (`$ Programa` al inicio). Construye el árbol de derivación y guarda la secuencia de producciones aplicadas (la derivación por la izquierda). |
+| `NodoArbol` | Nodo del árbol. Se imprime como texto o se exporta a Graphviz (`--dot`). |
+| `ErrorSintactico` | Catálogo de errores S01 a S05. |
+| `FormaNormalChomsky` | Conversión a FNC y verificación de su forma (sección 7). |
+| `Compilador` | Programa principal: fase léxica, fase sintáctica y reporte. Lo ejecutan `run.sh` y `run.bat`. |
+
+### 11.1 Errores sintácticos
+
+| Código | Error | Cuándo ocurre | Ejemplo |
+|---|---|---|---|
+| S01 | Falta un símbolo esperado | En la cima hay un terminal y llega otro token. | `cargarInt x <- 5` sin `;` |
+| S02 | Símbolo inesperado | El token no puede ir en esa posición y se descarta. | `x <- 3 + * 2;` |
+| S03 | Construcción incompleta | Falta una parte obligatoria: una expresión, un valor, un tipo... | `transmitir();` |
+| S04 | Fin de archivo inesperado | El archivo termina antes de completar el programa. | falta `aterrizaje` o `}` |
+| S05 | Código después de `aterrizaje` | Hay tokens después del fin del programa. | `aterrizaje transmitir("x");` |
+
+### 11.2 Recuperación en modo pánico
+
+El analizador nunca se detiene en el primer error. Según lo que haya en la cima de la pila:
+
+1. **Cima terminal distinta del token.** Si el token **siguiente** es el que se esperaba, el actual sobra y se descarta (S02). Si no, se supone que el terminal faltaba (S01) y se saca de la pila sin avanzar.
+2. **Cima no terminal con celda vacía.** Si el token es de **sincronización** (SIGUIENTES del no terminal, el inicio de una instrucción o `; { } ) ] aterrizaje $`), se saca el no terminal de la pila. Si era obligatorio se reporta S03; si podía derivar ε, el error se reporta después, con más precisión, en el siguiente terminal.
+3. **Si el token no sincroniza**, se reporta S02 una sola vez y se **descartan tokens** hasta encontrar uno con el que se pueda continuar. En la lista de instrucciones se descarta hasta el inicio de la siguiente instrucción.
+4. **Para no generar errores en cascada**, no se reporta un error nuevo mientras no se haya aceptado al menos un token desde el anterior (el fin de archivo siempre se informa).
+
+Los tokens con error léxico no llegan al parser, así que cada error léxico suele provocar también un error sintáctico. Por ejemplo, `cargarInt 3motores <- 3;` da E06 en el léxico y S01 ("se esperaba un identificador") en el sintáctico.
+
+### 11.3 Uso
+
+```
+./run.sh test/completo.mse                    análisis léxico y sintáctico, con árbol de derivación
+./run.sh test/basico.mse --derivacion         además, la derivación por la izquierda paso a paso
+./run.sh test/basico.mse --dot arbol.dot      además, exporta el árbol para Graphviz
+./run.sh --gramatica                          gramática numerada, PRIMEROS, SIGUIENTES y verificación LL(1)
+./run.sh --matriz                             matriz predictiva completa
+./run.sh --fnc                                Forma Normal de Chomsky
+```
+
+Códigos de salida: 0 correcto, 1 problema con el archivo, 2 errores léxicos, 3 errores sintácticos (sin léxicos).
