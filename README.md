@@ -83,6 +83,7 @@ El reporte tiene dos fases. La fase léxica muestra la tabla de tokens, la tabla
 | Opción | Muestra |
 |---|---|
 | `--derivacion` | La derivación por la izquierda paso a paso (junto con el archivo). |
+| `--traza` | La traza del análisis LL(1): pila, entrada y acción de cada paso (junto con el archivo). |
 | `--dot arbol.dot` | Exporta el árbol de derivación para Graphviz (junto con el archivo). |
 | `--gramatica` | Gramática numerada, PRIMEROS, SIGUIENTES y verificación LL(1). |
 | `--matriz` | Matriz predictiva completa. |

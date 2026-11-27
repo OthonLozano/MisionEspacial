@@ -487,6 +487,7 @@ Los tokens con error léxico no llegan al parser, así que cada error léxico su
 ```
 ./run.sh test/completo.mse                    análisis léxico y sintáctico, con árbol de derivación
 ./run.sh test/basico.mse --derivacion         además, la derivación por la izquierda paso a paso
+./run.sh test/basico.mse --traza              además, la traza de la pila paso a paso
 ./run.sh test/basico.mse --dot arbol.dot      además, exporta el árbol para Graphviz
 ./run.sh --gramatica                          gramática numerada, PRIMEROS, SIGUIENTES y verificación LL(1)
 ./run.sh --matriz                             matriz predictiva completa

@@ -13,6 +13,7 @@ import java.util.List;
  *   run.sh programa.mse                      análisis léxico + sintáctico y árbol de derivación
  *   run.sh programa.mse --derivacion         además, la derivación por la izquierda paso a paso
  *   run.sh programa.mse --dot arbol.dot      además, exporta el árbol para Graphviz
+ *   run.sh programa.mse --traza              además, la traza de la pila paso a paso
  *   run.sh --gramatica                       gramática numerada, PRIMEROS y SIGUIENTES
  *   run.sh --matriz                          matriz predictiva LL(1)
  *   run.sh --fnc                             gramática en Forma Normal de Chomsky
@@ -27,6 +28,7 @@ public class Compilador {
         boolean verMatriz = false;
         boolean verFnc = false;
         boolean verDerivacion = false;
+        boolean verTraza = false;
         String rutaDot = null;
         String rutaPrograma = null;
 
@@ -36,6 +38,7 @@ public class Compilador {
                 case "--matriz":     verMatriz = true; break;
                 case "--fnc":        verFnc = true; break;
                 case "--derivacion": verDerivacion = true; break;
+                case "--traza":      verTraza = true; break;
                 case "--dot":
                     if (i + 1 >= args.length) {
                         System.out.println("ERROR: falta el nombre del archivo después de --dot.");
@@ -99,9 +102,12 @@ public class Compilador {
             entrada.add(new AnalizadorSintactico.Entrada(Gramatica.terminalDeToken(t.kind), t.lexema, t.linea, t.columna));
         }
         AnalizadorSintactico sintactico = new AnalizadorSintactico(gramatica, matriz, entrada);
+        if (verTraza) {
+            sintactico.activarTraza();
+        }
         sintactico.analizar();
 
-        imprimirReporte(archivo, lexico, sintactico, verDerivacion);
+        imprimirReporte(archivo, lexico, sintactico, verDerivacion, verTraza);
 
         if (rutaDot != null && sintactico.esCorrecto()) {
             try {
@@ -121,7 +127,7 @@ public class Compilador {
     // Reporte del análisis
     // ------------------------------------------------------------------
     private static void imprimirReporte(File archivo, AnalizadorLexico lexico, AnalizadorSintactico sintactico,
-                                        boolean verDerivacion) {
+                                        boolean verDerivacion, boolean verTraza) {
         AnalizadorLexico.imprimirEncabezado("ANALIZADOR LÉXICO Y SINTÁCTICO - LENGUAJE MISIÓN ESPACIAL", archivo);
 
         System.out.println();
@@ -156,6 +162,10 @@ public class Compilador {
             } else {
                 System.out.println(" No se muestra la derivación porque el programa tiene errores sintácticos.");
             }
+        }
+
+        if (verTraza) {
+            imprimirTraza(sintactico.getTraza());
         }
 
         System.out.println();
@@ -204,6 +214,21 @@ public class Compilador {
         AnalizadorLexico.linea('=');
     }
 
+    /** Traza del algoritmo: pila (cima a la derecha), entrada restante y acción de cada paso. */
+    private static void imprimirTraza(List<String[]> traza) {
+        System.out.println();
+        System.out.println(" TRAZA DEL ANÁLISIS LL(1)  (pila con la cima a la derecha; entrada termina en $)");
+        AnalizadorLexico.linea('-');
+        System.out.printf(" %-5s %-42s %-26s %s%n", "Paso", "Pila", "Entrada", "Acción");
+        AnalizadorLexico.linea('-');
+        int n = 1;
+        for (String[] fila : traza) {
+            String pila = fila[0].length() > 42 ? "..." + fila[0].substring(fila[0].length() - 39) : fila[0];
+            String ent = fila[1].length() > 26 ? fila[1].substring(0, 23) + "..." : fila[1];
+            System.out.printf(" %-5d %-42s %-26s %s%n", n++, pila, ent, fila[2]);
+        }
+    }
+
     private static String plural(int n, String singular, String varios) {
         return n + " " + (n == 1 ? singular : varios);
     }
@@ -239,7 +264,7 @@ public class Compilador {
 
     private static void imprimirAyuda() {
         System.out.println("Uso:");
-        System.out.println("  run programa.mse [--derivacion] [--dot arbol.dot]   analiza un programa");
+        System.out.println("  run programa.mse [--derivacion] [--traza] [--dot arbol.dot]   analiza un programa");
         System.out.println("  run --gramatica | --matriz | --fnc                  muestra la gramática, la matriz o la FNC");
     }
 }

@@ -63,6 +63,8 @@ public class AnalizadorSintactico {
     private int pos;
     private int tokenUltimoError = -1;
     private int aciertosDesdeError = 1;   // tokens aceptados desde el último error reportado
+    private List<String[]> traza;         // null si no se pidió la traza
+    private String accion;                // descripción del último paso, para la traza
 
     public AnalizadorSintactico(Gramatica gramatica, MatrizPredictiva matriz, List<Entrada> tokens) {
         this.gramatica = gramatica;
@@ -83,6 +85,11 @@ public class AnalizadorSintactico {
     // ------------------------------------------------------------------
     // Algoritmo LL(1) con pila
     // ------------------------------------------------------------------
+    /** Activa el registro de la traza (pila, entrada y acción de cada paso). */
+    public void activarTraza() {
+        traza = new ArrayList<>();
+    }
+
     public void analizar() {
         Deque<Elemento> pila = new ArrayDeque<>();
         raiz = new NodoArbol(gramatica.getInicial(), false);
@@ -90,42 +97,58 @@ public class AnalizadorSintactico {
         pila.push(new Elemento(gramatica.getInicial(), raiz));
         pos = 0;
 
-        while (true) {
-            Elemento cima = pila.peek();
-            Entrada actual = entrada.get(pos);
-            String x = cima.simbolo;
-            String a = actual.terminal;
-
-            // Fondo de la pila: el programa terminó.
-            if (x.equals(Gramatica.FIN)) {
-                if (!a.equals(Gramatica.FIN)) {
-                    reportar(ErrorSintactico.CODIGO_DESPUES_DEL_FIN, actual,
-                            "Hay código después de 'aterrizaje': se ignora a partir de aquí.");
-                }
-                return;
-            }
-
-            // Cima terminal: debe coincidir con el token actual.
-            if (!gramatica.esNoTerminal(x)) {
-                if (x.equals(a)) {
-                    cima.nodo.asignarToken(actual.lexema, actual.linea);
-                    pila.pop();
-                    pos++;
-                    aciertosDesdeError++;
-                } else if (!recuperarTerminal(pila, x, actual)) {
-                    return;
-                }
-                continue;
-            }
-
-            // Cima no terminal: se consulta la matriz predictiva.
-            Gramatica.Produccion p = matriz.obtener(x, a);
-            if (p != null) {
-                expandir(pila, p);
-            } else {
-                recuperarNoTerminal(pila, x, actual);
+        boolean seguir = true;
+        while (seguir) {
+            String pilaAntes = (traza == null) ? null : textoPila(pila);
+            String entradaAntes = (traza == null) ? null : textoEntrada();
+            seguir = paso(pila);
+            if (traza != null) {
+                traza.add(new String[] {pilaAntes, entradaAntes, accion});
             }
         }
+    }
+
+    /** Un paso del algoritmo. Devuelve false cuando el análisis termina. */
+    private boolean paso(Deque<Elemento> pila) {
+        Elemento cima = pila.peek();
+        Entrada actual = entrada.get(pos);
+        String x = cima.simbolo;
+        String a = actual.terminal;
+
+        // Fondo de la pila: el programa terminó.
+        if (x.equals(Gramatica.FIN)) {
+            if (a.equals(Gramatica.FIN)) {
+                accion = "Aceptar";
+            } else {
+                reportar(ErrorSintactico.CODIGO_DESPUES_DEL_FIN, actual,
+                        "Hay código después de 'aterrizaje': se ignora a partir de aquí.");
+                accion = "Error S05: código después de aterrizaje";
+            }
+            return false;
+        }
+
+        // Cima terminal: debe coincidir con el token actual.
+        if (!gramatica.esNoTerminal(x)) {
+            if (x.equals(a)) {
+                cima.nodo.asignarToken(actual.lexema, actual.linea);
+                pila.pop();
+                pos++;
+                aciertosDesdeError++;
+                accion = "Coincide " + x;
+                return true;
+            }
+            return recuperarTerminal(pila, x, actual);
+        }
+
+        // Cima no terminal: se consulta la matriz predictiva.
+        Gramatica.Produccion p = matriz.obtener(x, a);
+        if (p != null) {
+            expandir(pila, p);
+            accion = "M[" + x + ", " + a + "] = " + p.getNumero() + ": " + p;
+        } else {
+            recuperarNoTerminal(pila, x, actual);
+        }
+        return true;
     }
 
     /** Reemplaza la cima X por la parte derecha de X → Y1...Yn y crea los hijos en el árbol. */
@@ -162,16 +185,19 @@ public class AnalizadorSintactico {
         if (actual.terminal.equals(Gramatica.FIN)) {
             reportar(ErrorSintactico.FIN_INESPERADO, actual,
                     "El archivo terminó antes de tiempo: se esperaba " + describirTerminal(x) + ".");
+            accion = "Error S04: fin de archivo, se esperaba '" + x + "'";
             return false;
         }
         Entrada siguiente = entrada.get(pos + 1);
         if (siguiente.terminal.equals(x)) {
             reportar(ErrorSintactico.SIMBOLO_INESPERADO, actual,
                     "'" + actual.lexema + "' no se esperaba aquí; se descarta.");
+            accion = "Error S02: sobra '" + actual.lexema + "', se descarta";
             pos++;
             return true;
         }
         reportarFaltante(x, actual);
+        accion = "Error S01: falta '" + x + "', se saca de la pila";
         pila.pop();
         return true;
     }
@@ -191,6 +217,7 @@ public class AnalizadorSintactico {
             // Falta 'despegue': se expande Programa de todos modos para analizar el resto del archivo;
             // el terminal 'despegue' no coincidirá y se reportará como faltante (S01).
             expandir(pila, gramatica.getProduccion(1));
+            accion = "M[" + x + ", " + actual.terminal + "] vacía: se expande la producción 1 de todos modos";
             return;
         }
         boolean listaInstrucciones = x.equals("Instrucciones");
@@ -210,9 +237,12 @@ public class AnalizadorSintactico {
                             "Falta " + describirNoTerminal(x) + " después de '" + anterior.lexema + "'."));
                 }
             }
+            accion = "M[" + x + ", " + actual.terminal + "] vacía; '" + actual.terminal + "' sincroniza: se saca " + x
+                    + (gramatica.esAnulable(x) ? "" : " (S03)");
             pila.pop();
         } else {
             reportar(ErrorSintactico.SIMBOLO_INESPERADO, actual, mensajeInesperado(x, actual));
+            int desde = pos;
             Set<String> continuar = new LinkedHashSet<>(matriz.esperados(x));
             continuar.addAll(gramatica.siguientes(x));
             if (!listaInstrucciones) {
@@ -221,6 +251,7 @@ public class AnalizadorSintactico {
             do {
                 pos++;
             } while (!continuar.contains(entrada.get(pos).terminal) && !entrada.get(pos).terminal.equals(Gramatica.FIN));
+            accion = "M[" + x + ", " + actual.terminal + "] vacía: S02, se descartan " + (pos - desde) + " token(s)";
         }
     }
 
@@ -329,6 +360,23 @@ public class AnalizadorSintactico {
     public List<Integer> getDerivacion()       { return Collections.unmodifiableList(derivacion); }
     public NodoArbol getArbol()                { return raiz; }
     public boolean esCorrecto()                { return errores.isEmpty(); }
+    public List<String[]> getTraza()           { return traza == null ? List.of() : Collections.unmodifiableList(traza); }
+
+    /** Pila de abajo ($) hacia arriba (la cima queda a la derecha). */
+    private static String textoPila(Deque<Elemento> pila) {
+        List<String> simbolos = new ArrayList<>();
+        pila.descendingIterator().forEachRemaining(e -> simbolos.add(e.simbolo));
+        return String.join(" ", simbolos);
+    }
+
+    /** Tokens que faltan por leer, terminando en $. */
+    private String textoEntrada() {
+        List<String> resto = new ArrayList<>();
+        for (int i = pos; i < entrada.size(); i++) {
+            resto.add(entrada.get(i).terminal);
+        }
+        return String.join(" ", resto);
+    }
 
     /**
      * Formas sentenciales de la derivación por la izquierda: en cada paso se reemplaza el
