@@ -42,7 +42,8 @@ MisionEspacial/
 ├── docs/
 │   ├── TablaTokens_v2.md     Tokens, lexemas, patrones y equivalencias
 │   ├── TablaErrores.md       Catálogo de errores y estrategia de recuperación
-│   └── TablaSimbolos.md      Estructura y ejemplo de la tabla de símbolos
+│   ├── TablaSimbolos.md      Estructura y ejemplo de la tabla de símbolos
+│   └── Gramatica.md          Gramática LL(1), PRIMEROS/SIGUIENTES y derivaciones (Unidad 5)
 ├── build.sh / build.bat      Genera y compila
 └── run.sh / run.bat          Ejecuta el analizador
 ```
