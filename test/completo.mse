@@ -1,16 +1,17 @@
 /*
  * completo.mse - Programa que utiliza todos los componentes léxicos
  * del lenguaje Misión Espacial.
- */
+*/
 despegue
     // Declaraciones
     cargarString piloto <- "Ana";
-    cargarChar clase <- 'A';
+    cargarChar clase <- 'A'; 
     cargarInt combustible <- 100;
     cargarDecimal velocidad <- 27.5;
     cargarBoolean motor <- encendido;
     cargarBoolean escudo <- apagado;
-    cargarInt lecturas[3] <- [10, 20, 30];
+    cargarInt lecturas[3] <- [10, 20, 30]; 
+
 
     // Condicional con operadores de comparación y booleanos
     radar (combustible >= 50 acoplar motor = encendido) {
