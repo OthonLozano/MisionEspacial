@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -168,28 +169,10 @@ public class Compilador {
             imprimirTraza(sintactico.getTraza());
         }
 
-        System.out.println();
-        System.out.println(" TABLA DE ERRORES SINTÁCTICOS");
-        AnalizadorLexico.linea('-');
-        List<ErrorSintactico> errores = sintactico.getErrores();
-        if (errores.isEmpty()) {
-            System.out.println(" No se encontraron errores sintácticos.");
-        } else {
-            System.out.printf(" %-5s %-7s %-6s %-5s %-20s %s%n", "No.", "Código", "Línea", "Col.", "Encontrado", "Descripción");
-            AnalizadorLexico.linea('-');
-            int n = 1;
-            for (ErrorSintactico e : errores) {
-                String encontrado = AnalizadorLexico.recortar(e.getEncontrado());
-                if (encontrado.length() > 20) {
-                    encontrado = encontrado.substring(0, 17) + "...";
-                }
-                System.out.printf(" %-5d %-7s %-6d %-5d %-20s %s%n",
-                        n++, e.getCodigo(), e.getLinea(), e.getColumna(), encontrado, e.getDescripcion());
-            }
-        }
+        imprimirTablaErrores(lexico.getErrores(), sintactico.getErrores());
 
         int lexicos = lexico.getErrores().size();
-        int sintacticos = errores.size();
+        int sintacticos = sintactico.getErrores().size();
         System.out.println();
         AnalizadorLexico.linea('=');
         System.out.println(" RESUMEN");
@@ -212,6 +195,44 @@ public class Compilador {
                     + " y " + plural(sintacticos, "error sintáctico", "errores sintácticos") + ".");
         }
         AnalizadorLexico.linea('=');
+    }
+
+    /** Un renglón de la tabla de errores, venga del analizador léxico o del sintáctico. */
+    private record FilaError(String tipo, String codigo, int linea, int columna, String encontrado, String descripcion) { }
+
+    /**
+     * Una sola tabla con los errores léxicos (E01–E09) y sintácticos (S01–S05), en el orden
+     * en que aparecen en el archivo: por línea y, dentro de la línea, por columna.
+     */
+    private static void imprimirTablaErrores(List<ErrorLexico> lexicos, List<ErrorSintactico> sintacticos) {
+        List<FilaError> filas = new ArrayList<>();
+        for (ErrorLexico e : lexicos) {
+            filas.add(new FilaError("Léxico", e.getCodigo(), e.getLinea(), e.getColumna(), e.getLexema(), e.getDescripcion()));
+        }
+        for (ErrorSintactico e : sintacticos) {
+            filas.add(new FilaError("Sintáctico", e.getCodigo(), e.getLinea(), e.getColumna(), e.getEncontrado(), e.getDescripcion()));
+        }
+        filas.sort(Comparator.comparingInt(FilaError::linea).thenComparingInt(FilaError::columna));
+
+        System.out.println();
+        System.out.println(" TABLA DE ERRORES  (léxicos E01–E09 y sintácticos S01–S05, en orden de aparición)");
+        AnalizadorLexico.linea('-');
+        if (filas.isEmpty()) {
+            System.out.println(" No se encontraron errores.");
+            return;
+        }
+        System.out.printf(" %-5s %-11s %-7s %-6s %-5s %-20s %s%n",
+                "No.", "Tipo", "Código", "Línea", "Col.", "Encontrado", "Descripción");
+        AnalizadorLexico.linea('-');
+        int n = 1;
+        for (FilaError f : filas) {
+            String encontrado = AnalizadorLexico.recortar(f.encontrado());
+            if (encontrado.length() > 20) {
+                encontrado = encontrado.substring(0, 17) + "...";
+            }
+            System.out.printf(" %-5d %-11s %-7s %-6d %-5d %-20s %s%n",
+                    n++, f.tipo(), f.codigo(), f.linea(), f.columna(), encontrado, f.descripcion());
+        }
     }
 
     /** Traza del algoritmo: pila (cima a la derecha), entrada restante y acción de cada paso. */

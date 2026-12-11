@@ -261,10 +261,14 @@ public class AnalizadorLexico {
     private void imprimirReporte(File archivo) {
         imprimirEncabezado("ANALIZADOR LÉXICO - LENGUAJE MISIÓN ESPACIAL", archivo);
         imprimirTablas();
+        imprimirErrores();
         imprimirResumen();
     }
 
-    /** Tabla de tokens, tabla de símbolos y tabla de errores léxicos. */
+    /**
+     * Tabla de tokens y tabla de símbolos. Los errores no van aquí: el programa Compilador los
+     * reúne con los sintácticos en una sola tabla de errores.
+     */
     void imprimirTablas() {
         // 1. Tabla de tokens
         System.out.println();
@@ -298,8 +302,10 @@ public class AnalizadorLexico {
                     s.getLineaDeclaracion(), s.getApariciones(), lineas);
         }
         if (tablaSimbolos.tamanio() == 0) System.out.println(" (sin identificadores)");
+    }
 
-        // 3. Tabla de errores
+    /** Tabla de errores del analizador léxico cuando se ejecuta solo (Unidad 4). */
+    private void imprimirErrores() {
         System.out.println();
         System.out.println(" TABLA DE ERRORES LÉXICOS");
         linea('-');
@@ -316,7 +322,6 @@ public class AnalizadorLexico {
                         recortar(err.getLexema()), err.getDescripcion());
             }
         }
-
     }
 
     private void imprimirResumen() {

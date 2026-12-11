@@ -79,7 +79,7 @@ run.bat test\completo.mse
 
 Si se ejecuta `run` sin argumentos, se abre un cuadro de diálogo para seleccionar el archivo `.mse`. Para guardar el reporte en un archivo: `run.bat test\errores.mse > reporte.txt`.
 
-El reporte tiene dos fases. La fase léxica muestra la tabla de tokens, la tabla de símbolos y la tabla de errores léxicos. La fase sintáctica muestra el árbol de derivación y la tabla de errores sintácticos. Al final hay un resumen.
+El reporte tiene dos fases. La fase léxica muestra la tabla de tokens y la tabla de símbolos. La fase sintáctica muestra el árbol de derivación. Después viene una sola tabla de errores con los errores léxicos (E01 a E09) y sintácticos (S01 a S05) juntos, ordenados por línea y columna, con una columna que indica el tipo de cada error. Al final hay un resumen.
 
 | Opción | Muestra |
 |---|---|
